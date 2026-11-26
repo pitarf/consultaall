@@ -383,56 +383,6 @@ export async function performSmartSearch(
           };
         }
 
-        // Se for telefone e a V2 não encontrou candidatos diretamente pelo número, localiza o titular
-        // e redireciona para a Pesquisa Avançada V2 ou consulta completa de CPF (R$ 0,36), NUNCA devolvendo lead raso
-        if (isPhone) {
-          try {
-            const v3UrlDirect = `${v3Url}/api/EnriquecimentoLead?TOKEN=${token}&CELULAR=${phone}`;
-            const v3Res = await axiosV3.get(v3UrlDirect);
-            if (v3Res.data?.retorno) {
-              const rawLead = Array.isArray(v3Res.data.retorno) ? v3Res.data.retorno[0] : v3Res.data.retorno;
-              const leadCpf = rawLead.cpf ? rawLead.cpf.replace(/\D/g, '') : '';
-              const leadNome = rawLead.nome || rawLead.nome_completo || '';
-
-              if (leadNome || leadCpf) {
-                // Tenta resgatar os candidatos da Pesquisa Avançada V2 pelo nome do titular identificado
-                let v2CandRes: any = null;
-                try {
-                  v2CandRes = await filterNaturalPerson({ fullName: leadNome });
-                } catch {}
-
-                if (v2CandRes?.success && Array.isArray(v2CandRes.listFilters) && v2CandRes.listFilters.length > 0) {
-                  const totalCand = v2CandRes.listFilters.length;
-                  return {
-                    success: true,
-                    isMultiple: true,
-                    candidates: v2CandRes.listFilters.map((c: any, idx: number) => ({
-                      id: c.id,
-                      name: totalCand > 1 ? `Titular Vinculado (Perfil ${idx + 1})` : 'Titular do Telefone',
-                      dateOfBirth: null,
-                      motherName: null,
-                      taxIdNumber: c.cpf || c.taxIdNumber,
-                      state: null,
-                      city: null,
-                      isPhoneSearch: true
-                    }))
-                  };
-                }
-
-                // Se houver CPF e a V2 não tiver homônimos múltiplos, executa a Pesquisa Avançada de CPF completa com enriquecimento
-                if (leadCpf && leadCpf.length === 11) {
-                  const fullDossier = await consultaCpfPlus(leadCpf, selectedModules);
-                  if (fullDossier.success) {
-                    return fullDossier;
-                  }
-                }
-              }
-            }
-          } catch (leadFallbackErr) {
-            console.warn('Fallback de identificação de titular de telefone falhou:', leadFallbackErr);
-          }
-        }
-
         if (filterRes?.success && filterRes?.numberOfPeople > 0) {
           return { 
             success: false, 
