@@ -228,3 +228,11 @@
 - [x] **Ocultação de Filiação Materna e Nascimento:** Substituição de dados parciais por `"Resultado após confirmar e consultar"`.
 - [x] **CPF Parcial como Único Indicador:** Preservação exclusiva da máscara de 3 dígitos centrais (`***.796.990-**`) para conferência.
 - [x] **Sanitização de Auditoria:** Bloqueio de vazamento de nomes no histórico de `telefone_candidatos`.
+
+## SPLIT 18: Migração da Consulta por Telefone de Lead para Pesquisa Avançada V2 (✅ CONCLUÍDO)
+*Este split migra a consulta por telefone do modelo simplificado de Enriquecimento de Lead para a Pesquisa Avançada V2 (R$ 0,36), garantindo filiação completa (nome da mãe e pai), dados pessoais e dossiê estruturado.*
+- [x] **Eliminação de Dados Rasos de Lead (R$ 0,16):** Removido retorno de dados de marketing na consulta por telefone.
+- [x] **Dossiê Completo de Pessoa Física na V2:** A confirmação do candidato de telefone processa a Pesquisa Avançada V2 (`ProcessingIds` -> `ViewSearch`), gerando o dossiê oficial com filiação.
+- [x] **Dados Pessoais Universais no `transformDirectDataAdvanced`:** O bloco `Dados_Pessoais` (Nome, CPF, RG, Nascimento, Sexo, Mãe, Pai e Situação Cadastral) é garantido em 100% das consultas avançadas.
+- [x] **Fallback Inteligente de Identificação de Titular:** Caso a V2 não localize pelo telefone diretamente, o titular identificado tem seus candidatos resgatados na Pesquisa Avançada V2 ou recebe enriquecimento via `consultaCpfPlus`.
+- [x] **Padronização Visual:** Alinhamento de cards de candidatos em `/dashboard/processos` com indicação de `"Resultado após confirmar e consultar"`.

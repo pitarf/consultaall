@@ -255,3 +255,15 @@ Para garantir que nenhuma consulta trave o frontend em carregamento infinito:
   - O único dado com visualização parcial de conferência é o CPF (`***.796.990-**`), garantindo que o usuário identifique que o cadastro existe sem obter o dossiê gratuitamente.
 - **Sanitização de Histórico e Auditoria:**
   - Registros de `target: 'telefone_candidatos'` gravados no banco (`SearchHistory`) são sanitizados para não armazenar nomes reais em consultas gratuitas não efetivadas.
+
+### 18. Migração da Consulta por Telefone para Pesquisa Avançada V2 (R$ 0,36)
+- **Eliminação do Endpoint de Enriquecimento de Lead (R$ 0,16):**
+  - O fluxo de consulta por telefone agora opera prioritariamente pela Pesquisa Avançada V2 (`filterNaturalPerson({ phoneNumber })`), garantindo retorno completo de filiação (nome da mãe e pai), dados pessoais, vínculos familiares e endereços.
+  - O retorno de dados rasos do endpoint `EnriquecimentoLead` da V3 foi completamente descontinuado como resultado final.
+- **Resgate de Candidatos via Identificação Prévia:**
+  - Caso o número de telefone não retorne candidatos diretamente no filtro da V2, o sistema identifica preliminarmente o titular e redireciona a requisição para a Pesquisa Avançada V2 através do nome/documento obtido, preservando o fluxo de seleção com blindagem.
+  - Se a V2 não listar candidatos de forma múltipla mas houver o CPF do titular, aciona a função `consultaCpfPlus(cpf, selectedModules)`, que executa o enriquecimento materno via `enriquecerFiliacaoViaV2`.
+- **Universalidade de `Dados_Pessoais` em `transformDirectDataAdvanced`:**
+  - O bloco de `Dados_Pessoais` (Nome, CPF, RG, Nascimento, Sexo, Mãe, Pai, Situação Cadastral) é SEMPRE entregue em 100% dos resultados processados na V2, garantindo que mesmo seleções isoladas de módulos (como apenas endereços) contenham a identificação íntegra do titular.
+- **Enriquecimento Materno Automático:**
+  - Se a Pesquisa Avançada V2 processada não trouxer a filiação materna preenchida, o sistema dispara de forma autônoma a rotina de enriquecimento via V2 para resgatar o nome da mãe e pai sem custos adicionais.

@@ -2,7 +2,14 @@
 
 Todas as mudanças notáveis para este projeto serão documentadas neste arquivo.
 
-## [1.0.11] - 2026-11-14
+## [1.0.12] - 2026-11-26
+### Aprimorado & Segurança
+- **Migração da Consulta por Telefone para Pesquisa Avançada V2 (R$ 0,36):**
+  - **Eliminação Definitiva do Enriquecimento de Lead (R$ 0,16):** A consulta por telefone não utiliza mais o endpoint raso de marketing/leads da V3 como resultado final, garantindo que o usuário receba o dossiê completo de Pessoa Física (com filiação/mãe, pai, nascimento, RG, situação cadastral e vínculos).
+  - **Identificação com Redirecionamento para a V2:** Caso o número de telefone não retorne candidatos diretamente na V2, o sistema identifica o titular pelo documento/nome e aciona imediatamente a Pesquisa Avançada V2 (`filterNaturalPerson` -> `processingIds` -> `viewSearch`) ou a consulta completa de CPF com enriquecimento materno.
+  - **Dados Pessoais Universais no `transformDirectDataAdvanced`:** O bloco `Dados_Pessoais` (Nome, CPF, RG, Nascimento, Sexo, Mãe, Pai e Situação Cadastral) agora é SEMPRE retornado no dossiê final de buscas avançadas, mesmo que o usuário tenha contratado apenas módulos complementares (ex: endereços ou parentes).
+  - **Enriquecimento Automático de Filiação:** Implementado fallback de filiação na Pesquisa Avançada V2 que consulta a filiação materna sem máscaras caso a base federal inicial omita o nome da mãe.
+  - **Padronização da Blindagem em Processos Judiciais:** Alinhada a tela de `/dashboard/processos` com as demais abas para ocultar o nome no card de prévia de telefone exibindo `"Resultado após confirmar e consultar"`.
 ### Segurança & Conversão
 - **Blindagem Completa de Dados na Prévia de Busca por Telefone e Candidatos:**
   - **Ocultação de Nome Real em Buscas por Telefone:** O nome do titular agora é 100% ocultado tanto no frontend quanto no payload de resposta do backend (`consultas.ts` e `direct-data.ts`) na etapa gratuita de candidatos, exibindo no título do card: `"Titular do Telefone"` ou `"Titular Vinculado (Perfil 1, 2...)"`. Isso impede que o usuário obtenha o nome do titular sem pagar pela consulta.

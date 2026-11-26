@@ -12,7 +12,8 @@ import {
   formatCandidateTitle,
   formatCandidateLocation, 
   formatCandidateMother, 
-  formatCandidateTaxId 
+  formatCandidateTaxId,
+  MENSAGEM_LIBERACAO 
 } from '@/utils/candidate-helpers';
 
 // Módulos e Opções de Consulta de Processos Judiciais com detalhamento completo
@@ -591,6 +592,12 @@ export default function ProcessosPage() {
 
                             return (
                               <>
+                                {isPhone && (
+                                  <p>
+                                    <span className="font-semibold text-slate-400">Nome:</span>{' '}
+                                    <span className="text-primary font-medium">{MENSAGEM_LIBERACAO}</span>
+                                  </p>
+                                )}
                                 <p>
                                   <span className="font-semibold text-slate-400">CPF:</span>{' '}
                                   {cpf.isPlaceholder ? (

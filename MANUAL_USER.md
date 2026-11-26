@@ -113,3 +113,7 @@ No painel administrativo, foram integrados dois recursos fundamentais de governa
 ## Prévia de Perfis e Candidatos (Antes de Confirmar)
 - **Seleção Segura de Candidatos:** Ao realizar pesquisas por Telefone ou Nome que retornem múltiplos perfis, o sistema lista os candidatos encontrados para que você selecione a pessoa exata antes de ser tarifado.
 - **Proteção dos Dados na Prévia:** Em pesquisas por telefone, o nome do titular e dados complementares (filiação, data de nascimento e endereço) ficam protegidos e identificados como **"Resultado após confirmar e consultar"**. O único dado de conferência exibido é o CPF parcial (com 3 dígitos centrais). O dossiê completo com nome desmascarado, telefones e endereços é liberado imediatamente após a confirmação e débito da consulta.
+
+## Consulta por Telefone com Pesquisa Avançada V2
+- **Dossiê Completo de Titularidade:** A consulta por telefone agora utiliza a Pesquisa Avançada oficial. Ao confirmar o perfil localizado, você recebe o dossiê detalhado de Pessoa Física contendo nome completo, filiação (nome da mãe e pai), CPF, RG, data de nascimento e situação cadastral, além dos módulos adicionais contratados.
+- **Garantia de Filiação Materna:** O sistema realiza o enriquecimento automático de filiação caso a operadora ou base inicial não contenha o nome da mãe, entregando a identificação completa do titular.

@@ -327,6 +327,19 @@ export async function performSmartSearch(
                 }
               }
 
+              // Enriquecimento de Filiação para Telefone/Nome se a base V2 não trouxe a mãe completa:
+              const candCpf = rawData?.cpf || rawData?.retorno?.cpf || data['Dados_Pessoais']?.cpf;
+              const candNome = rawData?.nome || rawData?.nome_completo || data['Dados_Pessoais']?.nome;
+              if (candCpf && (!data['Dados_Pessoais']?.nome_mae || data['Dados_Pessoais'].nome_mae.includes('Indisponível'))) {
+                const filiacao = await enriquecerFiliacaoViaV2(candCpf, candNome);
+                if (filiacao?.nomeMae) {
+                  if (!data['Dados_Pessoais']) data['Dados_Pessoais'] = {};
+                  data['Dados_Pessoais'].nome_mae = filiacao.nomeMae;
+                  if (filiacao.nomePai && !data['Dados_Pessoais'].nome_pai) data['Dados_Pessoais'].nome_pai = filiacao.nomePai;
+                  if (filiacao.rg && !data['Dados_Pessoais'].rg) data['Dados_Pessoais'].rg = filiacao.rg;
+                }
+              }
+
               return {
                 success: true,
                 data,
@@ -370,22 +383,54 @@ export async function performSmartSearch(
           };
         }
 
-        // Se for telefone e a V2 não encontrou candidatos, tenta fallback na V3 de Leads (Síncrono)
+        // Se for telefone e a V2 não encontrou candidatos diretamente pelo número, localiza o titular
+        // e redireciona para a Pesquisa Avançada V2 ou consulta completa de CPF (R$ 0,36), NUNCA devolvendo lead raso
         if (isPhone) {
           try {
             const v3UrlDirect = `${v3Url}/api/EnriquecimentoLead?TOKEN=${token}&CELULAR=${phone}`;
             const v3Res = await axiosV3.get(v3UrlDirect);
             if (v3Res.data?.retorno) {
-              const rawData = Array.isArray(v3Res.data.retorno) ? v3Res.data.retorno[0] : v3Res.data.retorno;
-              const data = transformDirectDataPlus(rawData, selectedModules);
-              return {
-                success: true,
-                data,
-                message: 'Consulta realizada com sucesso.',
-                provider: 'DirectData V3'
-              };
+              const rawLead = Array.isArray(v3Res.data.retorno) ? v3Res.data.retorno[0] : v3Res.data.retorno;
+              const leadCpf = rawLead.cpf ? rawLead.cpf.replace(/\D/g, '') : '';
+              const leadNome = rawLead.nome || rawLead.nome_completo || '';
+
+              if (leadNome || leadCpf) {
+                // Tenta resgatar os candidatos da Pesquisa Avançada V2 pelo nome do titular identificado
+                let v2CandRes: any = null;
+                try {
+                  v2CandRes = await filterNaturalPerson({ fullName: leadNome });
+                } catch {}
+
+                if (v2CandRes?.success && Array.isArray(v2CandRes.listFilters) && v2CandRes.listFilters.length > 0) {
+                  const totalCand = v2CandRes.listFilters.length;
+                  return {
+                    success: true,
+                    isMultiple: true,
+                    candidates: v2CandRes.listFilters.map((c: any, idx: number) => ({
+                      id: c.id,
+                      name: totalCand > 1 ? `Titular Vinculado (Perfil ${idx + 1})` : 'Titular do Telefone',
+                      dateOfBirth: null,
+                      motherName: null,
+                      taxIdNumber: c.cpf || c.taxIdNumber,
+                      state: null,
+                      city: null,
+                      isPhoneSearch: true
+                    }))
+                  };
+                }
+
+                // Se houver CPF e a V2 não tiver homônimos múltiplos, executa a Pesquisa Avançada de CPF completa com enriquecimento
+                if (leadCpf && leadCpf.length === 11) {
+                  const fullDossier = await consultaCpfPlus(leadCpf, selectedModules);
+                  if (fullDossier.success) {
+                    return fullDossier;
+                  }
+                }
+              }
             }
-          } catch {}
+          } catch (leadFallbackErr) {
+            console.warn('Fallback de identificação de titular de telefone falhou:', leadFallbackErr);
+          }
         }
 
         if (filterRes?.success && filterRes?.numberOfPeople > 0) {
@@ -839,21 +884,20 @@ function transformDirectDataAdvanced(rawResponse: any, selectedModules: string[]
   const result: any = {};
   const raw = rawResponse.retorno || rawResponse;
 
-  if (selectedModules.includes('dados_basicos') || selectedModules.includes('documentos')) {
-    result['Dados_Pessoais'] = {
-      nome: raw.nome || raw.nome_completo,
-      cpf: raw.cpf,
-      rg: raw.rg,
-      data_nascimento: raw.dataNascimento || raw.nascimento,
-      sexo: raw.sexo,
-      nome_mae: raw.nomeMae || raw.mae,
-      nome_pai: raw.nomePai || raw.pai,
-      estado_civil: raw.estadoCivil || raw.estado_civil,
-      signo: raw.signo,
-      situacao_cadastral: raw.situacaoCadastral,
-      renda_estimada: raw.rendaEstimada ? `R$ ${raw.rendaEstimada}` : undefined
-    };
-  }
+  // DADOS PESSOAIS UNIVERSAIS: O titular identificado deve estar SEMPRE presente no dossiê final retornado
+  result['Dados_Pessoais'] = {
+    nome: raw.nome || raw.nome_completo || raw.nomeCompleto,
+    cpf: raw.cpf || raw.documento,
+    rg: raw.rg || raw.documentoIdentidade,
+    data_nascimento: raw.dataNascimento || raw.nascimento,
+    sexo: raw.sexo,
+    nome_mae: raw.nomeMae || raw.mae || raw.filiacao?.mae,
+    nome_pai: raw.nomePai || raw.pai || raw.filiacao?.pai,
+    estado_civil: raw.estadoCivil || raw.estado_civil,
+    signo: raw.signo,
+    situacao_cadastral: raw.situacaoCadastral || 'REGULAR',
+    renda_estimada: raw.rendaEstimada ? `R$ ${raw.rendaEstimada}` : undefined
+  };
 
   if (selectedModules.includes('telefones')) {
     result['Telefones'] = {
