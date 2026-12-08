@@ -259,7 +259,7 @@ export default function DashboardPage() {
 
     try {
       const timeoutPromise = new Promise<{ error?: string }>((resolve) => 
-        setTimeout(() => resolve({ error: 'Tempo limite excedido no processamento do candidato. Tente novamente.' }), 32000)
+        setTimeout(() => resolve({ error: 'Tempo limite excedido no processamento do candidato. Tente novamente.' }), 52000)
       );
       const res: any = await Promise.race([
         realizarConsulta(chaveTipo, chaveValor, selectedModules, isDemo, candidateId),

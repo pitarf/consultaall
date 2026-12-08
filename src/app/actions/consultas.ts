@@ -435,8 +435,8 @@ export async function realizarConsulta(
       const timeoutPromise = new Promise<{ success: boolean; message: string }>((resolve) =>
         setTimeout(() => resolve({ 
           success: false, 
-          message: 'O servidor de consultas demorou para responder (limite de 30s excedido). Por favor, tente novamente em instantes.' 
-        }), 30000)
+          message: 'O servidor de consultas demorou para responder (limite de 48s excedido). Por favor, tente novamente em instantes.' 
+        }), 48000)
       );
 
       apiResult = await Promise.race([executeApi(), timeoutPromise]);

@@ -110,26 +110,27 @@ export async function consultaVeicular(placa: string, selectedModules: string[] 
 
   try {
     const promises: Promise<any>[] = [
-      fetchEndpoint('ConsultaVeicular', 6000) // 1. Rota Nacional oficial (Senatran) - Rápida (~1s)
+      fetchEndpoint('ConsultaVeicular', 10000) // 1. Rota Nacional oficial (Senatran)
     ];
 
-    // 2. Se o usuário solicitou débitos/multas, busca também a base Estadual
-    // Timeout de 3.5s para não travar o cliente caso o Detran estadual esteja com lentidão
+    // 2. Se o usuário solicitou débitos/multas, busca também a base Estadual em paralelo
     if (selectedModules.includes('veiculo_debitos')) {
-      promises.push(fetchEndpoint('ConsultaVeicularEstadual', 3500));
+      promises.push(fetchEndpoint('ConsultaVeicularEstadual', 8000));
     }
 
     const [nacionalRes, estadualRes] = await Promise.all(promises);
     let nacional = nacionalRes;
     let estadual = estadualRes;
 
-    // Fallback rápido: se Nacional falhar, tenta Gravame (mais rápido e estável)
+    // Fallback resiliente: se Nacional falhar (ex: HTTP 500 ou timeout), busca Gravame e Estadual em paralelo
     let gravame: any = null;
     if (!nacional) {
-      gravame = await fetchEndpoint('ConsultaVeicularGravame', 4000);
-      if (!gravame && !estadual) {
-        estadual = await fetchEndpoint('ConsultaVeicularEstadual', 4000);
-      }
+      const [gravRes, estFallbackRes] = await Promise.all([
+        fetchEndpoint('ConsultaVeicularGravame', 8000),
+        estadual ? Promise.resolve(estadual) : fetchEndpoint('ConsultaVeicularEstadual', 8000)
+      ]);
+      gravame = gravRes;
+      estadual = estFallbackRes;
     }
 
     // Se nenhum dos endpoints retornou dados válidos
@@ -299,9 +300,9 @@ export async function performSmartSearch(
 
         const searchUid = procRes.searchUid;
 
-        // Polling para obter o resultado (até 10 tentativas com intervalo de 2s - máx 20s)
+        // Polling para obter o resultado (até 21 tentativas com intervalo de 2s - máx 42s)
         let attempts = 0;
-        while (attempts < 10) {
+        while (attempts < 21) {
           attempts++;
           await new Promise(r => setTimeout(r, 2000));
           
