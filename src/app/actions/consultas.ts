@@ -79,6 +79,12 @@ export async function realizarConsulta(
       where: { value: cleanPlaca }
     });
     if (blocked) isBlocked = true;
+  } else if (target === 'email') {
+    const cleanEmail = cleanQuery.trim().toLowerCase();
+    const blocked = await prisma.blockedData.findFirst({
+      where: { type: 'EMAIL', value: cleanEmail }
+    });
+    if (blocked) isBlocked = true;
   } else {
     const digits = cleanQuery.replace(/\D/g, '');
     if (digits) {
